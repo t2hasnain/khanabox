@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhanaBox — Project 2: Supplier Invoice Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            kb: {
+              navy: '#0F2942',
+              dark: '#091A2B',
+              amber: '#F59E0B',
+              coral: '#E05A3F',
+              cream: '#FAF7F2',
+              sand: '#F0EAE0',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-kb-cream text-slate-900 antialiased min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-kb-navy text-white border-b-2 border-kb-amber shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a href="../index.html" class="w-10 h-10 rounded-xl bg-kb-amber text-kb-dark font-display font-extrabold text-lg flex items-center justify-center shadow-sm">KB</a>
+        <div>
+          <h1 class="font-display text-lg font-extrabold tracking-tight leading-none">KhanaBox <span class="text-kb-amber">Invoice Checker</span></h1>
+          <p class="text-xs text-slate-300 mt-0.5">Project 2 · Supplier Bill vs Purchase Order Auditor (Human Decides Payment)</p>
+        </div>
+      </div>
+      <a href="../index.html" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+        All Projects
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
+    <!-- CSV Upload & Sample Loader -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-kb-navy">Load CSV Files</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Choose <code class="font-mono">invoices.csv</code> and <code class="font-mono">purchase_orders.csv</code>, or load the built-in 15-invoice dataset.</p>
+        </div>
+        <button id="loadBuiltinBtn" type="button"
+                class="px-4 py-2.5 rounded-xl bg-kb-amber hover:bg-amber-500 text-kb-dark font-bold text-xs shadow-sm transition">
+          Load Built-in Sample Data (15 Invoices)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label class="flex flex-col gap-1.5 p-4 rounded-xl border border-dashed border-slate-300 bg-kb-cream/50 hover:border-kb-navy cursor-pointer transition">
+          <span class="text-xs font-bold uppercase tracking-wider text-kb-navy">1. Invoices CSV (invoices.csv)</span>
+          <input id="invoicesInput" type="file" accept=".csv" class="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-kb-navy file:text-white file:font-semibold" />
+          <span id="invStatus" class="text-[11px] font-mono text-slate-500">Not loaded</span>
+        </label>
+
+        <label class="flex flex-col gap-1.5 p-4 rounded-xl border border-dashed border-slate-300 bg-kb-cream/50 hover:border-kb-navy cursor-pointer transition">
+          <span class="text-xs font-bold uppercase tracking-wider text-kb-navy">2. Purchase Orders CSV (purchase_orders.csv)</span>
+          <input id="posInput" type="file" accept=".csv" class="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-kb-navy file:text-white file:font-semibold" />
+          <span id="poStatus" class="text-[11px] font-mono text-slate-500">Not loaded</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Summary KPI Strip -->
+    <section id="summarySection" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">OK Invoices</div>
+        <div id="kpiOkCount" class="mt-2 font-mono text-3xl font-bold text-emerald-700">0</div>
+        <div class="mt-1 text-xs text-slate-500">Matched PO &amp; math</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-bold uppercase tracking-wider text-kb-coral">CHECK Invoices</div>
+        <div id="kpiCheckCount" class="mt-2 font-mono text-3xl font-bold text-kb-coral">0</div>
+        <div id="kpiReviewedSub" class="mt-1 text-xs text-slate-500">0 reviewed by staff</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Total Rs (OK)</div>
+        <div id="kpiOkTotal" class="mt-2 font-mono text-2xl font-bold text-kb-navy">Rs 0</div>
+        <div class="mt-1 text-xs text-slate-500">Ready for human decision</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Total Rs (CHECK)</div>
+        <div id="kpiCheckTotal" class="mt-2 font-mono text-2xl font-bold text-kb-coral">Rs 0</div>
+        <div class="mt-1 text-xs text-slate-500">Flagged for verification</div>
+      </div>
+    </section>
+
+    <!-- Results Table -->
+    <section id="tableSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-kb-navy">Invoice Audit Results</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Note: This tool only marks <strong>OK</strong> or <strong>CHECK</strong>. A person makes the final decision.</p>
+        </div>
+        <div class="inline-flex rounded-xl bg-kb-sand p-1 text-xs font-semibold">
+          <button id="filterAllBtn" type="button" class="px-3 py-1.5 rounded-lg bg-kb-navy text-white">Show All</button>
+          <button id="filterCheckBtn" type="button" class="px-3 py-1.5 rounded-lg text-kb-navy">Show Only CHECK</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-kb-sand/70 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-200">
+              <th class="py-3 px-4">Row</th>
+              <th class="py-3 px-4">Invoice</th>
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Supplier / Item</th>
+              <th class="py-3 px-4">PO No.</th>
+              <th class="py-3 px-4 text-right">Qty × Price</th>
+              <th class="py-3 px-4 text-right">Total (Rs)</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Reason / Action</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BUILTIN_INVOICES_CSV = `invoice_no,date,supplier,po_no,item,qty,unit_price,total
+KRT-2201,2026-11-03,Karachi Rice Traders,PO-101,Basmati rice 25 kg bag,10,7500,75000
+ANP-518,2026-11-04,Al-Noor Poultry,PO-102,Chicken (kg),80,620,46900
+FD-0091,2026-11-05,Fresh Dairy,PO-103,Yogurt (kg),40,280,11200
+PP-330,2026-11-06,PackPro,PO-104,Food boxes (pack of 100),30,1350,40500
+CN-7710,2026-11-01,CityNet,PO-105,Internet service,1,6500,6500
+CN-7785,2026-12-01,CityNet,PO-105,Internet service,1,6500,6500
+SH-145,2026-11-09,Spice House,PO-106,Biryani masala (kg),15,1400,21000
+SH-145,2026-11-09,Spice House,PO-106,Biryani masala (kg),15,1400,21000
+CD-902,2026-11-10,Cool Drinks Distributor,PO-107,Cold drink crate,25,1650,41250
+GP-61,2026-11-12,Gas Point,PO-108,Gas cylinder,4,3200,12800
+CC-1101,2026-11-30,CleanCo,PO-109,Kitchen cleaning,1,18000,"18,000"
+OM-480,2026-11-15,Oil Mart,PO-110,Cooking oil 16 L tin,8,8900,71200
+OM-497,2026-11-22,Oil Mart,PO-110,Cooking oil 16 L tin,8,8900,71200
+SF-012,2026-11-18,Star Furniture,PO-119,Dining chair,12,2300,27600
+GP-66,2026-11-25,Gas Point,PO-108,Gas cylinder,2,3200,6400`;
+
+    const BUILTIN_POS_CSV = `po_no,supplier,item,qty,unit_price,po_type
+PO-101,Karachi Rice Traders,Basmati rice 25 kg bag,10,7500,ONE-TIME
+PO-102,Al-Noor Poultry,Chicken (kg),80,620,ONE-TIME
+PO-103,Fresh Dairy,Yogurt (kg),40,280,ONE-TIME
+PO-104,PackPro,Food boxes (pack of 100),30,1200,ONE-TIME
+PO-105,CityNet,Internet service,1,6500,MONTHLY
+PO-106,Spice House,Biryani masala (kg),15,1400,ONE-TIME
+PO-107,Cool Drinks Distributor,Cold drink crate,20,1650,ONE-TIME
+PO-108,Gas Point,Gas cylinder,6,3200,ONE-TIME
+PO-109,CleanCo,Kitchen cleaning,1,18000,MONTHLY
+PO-110,Oil Mart,Cooking oil 16 L tin,8,8900,ONE-TIME`;
+
+    const state = {
+      invoices: [],
+      pos: [],
+      results: [],
+      onlyCheck: false,
+      reviewed: new Set(),
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => `Rs ${Number(n).toLocaleString('en-PK')}`;
+
+    function parseCSVLine(line) {
+      const cols = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          cols.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      cols.push(cur.trim());
+      return cols;
+    }
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return [];
+      const headers = parseCSVLine(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9_]/g, '_'));
+      return lines.slice(1).map((line) => {
+        const vals = parseCSVLine(line);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] ?? ''; });
+        return obj;
+      });
+    }
+
+    function parseNumber(val) {
+      return Number(String(val).replace(/,/g, '').trim());
+    }
+
+    function evaluateInvoices(invoices, pos) {
+      const poMap = new Map();
+      for (const po of pos) {
+        poMap.set((po.po_no || '').trim().toUpperCase(), {
+          po_no: (po.po_no || '').trim().toUpperCase(),
+          supplier: po.supplier,
+          item: po.item,
+          qty: parseNumber(po.qty),
+          unit_price: parseNumber(po.unit_price),
+          type: (po.po_type || po.type || 'ONE-TIME').trim().toUpperCase(),
+        });
+      }
+
+      const seenInvoiceNos = new Set();
+      const oneTimeBilledQty = new Map();
+      const monthlyBilledMonths = new Set();
+
+      return invoices.map((inv, idx) => {
+        const rowNum = idx + 1;
+        const invoiceNo = (inv.invoice_no || '').trim();
+        const date = (inv.date || '').trim();
+        const monthKey = date.slice(0, 7); // YYYY-MM
+        const poNo = (inv.po_no || '').trim().toUpperCase();
+        const qty = parseNumber(inv.qty);
+        const unitPrice = parseNumber(inv.unit_price);
+        const total = parseNumber(inv.total);
+        const reasons = [];
+
+        // 1. Exact duplicate invoice number
+        const isDupNo = seenInvoiceNos.has(invoiceNo);
+        if (isDupNo) {
+          reasons.push(`Duplicate invoice number (${invoiceNo})`);
+        } else {
+          seenInvoiceNos.add(invoiceNo);
+        }
+
+        // 2. Math check
+        const expectedTotal = qty * unitPrice;
+        if (Number.isNaN(total) || total !== expectedTotal) {
+          reasons.push(`Wrong total: ${qty} × ${unitPrice} = ${fmt(expectedTotal)}, but billed ${fmt(total)}`);
+        }
+
+        // 3. PO lookup
+        const po = poMap.get(poNo);
+        if (!po) {
+          reasons.push(`PO ${poNo} does not exist`);
+        } else {
+          // 4. Unit price check
+          if (unitPrice !== po.unit_price) {
+            reasons.push(`Unit price ${fmt(unitPrice)} differs from PO price ${fmt(po.unit_price)}`);
+          }
+
+          // 5. Quantity & duplicate PO checks
+          if (po.type === 'MONTHLY') {
+            const mKey = `${poNo}:${monthKey}`;
+            if (monthlyBilledMonths.has(mKey)) {
+              reasons.push(`Duplicate monthly bill for ${poNo} in ${monthKey}`);
+            } else {
+              monthlyBilledMonths.add(mKey);
+            }
+            if (qty > po.qty) {
+              reasons.push(`Billed qty ${qty} exceeds monthly PO qty ${po.qty}`);
+            }
+          } else {
+            // ONE-TIME PO: partial deliveries allowed if cumulative qty <= po.qty
+            const prevQty = oneTimeBilledQty.get(poNo) || 0;
+            const newCumulative = prevQty + qty;
+            if (!isDupNo) {
+              oneTimeBilledQty.set(poNo, newCumulative);
+            }
+            if (prevQty >= po.qty && !isDupNo) {
+              reasons.push(`Duplicate billing on ONE-TIME ${poNo} (ordered ${po.qty} already billed; cumulative ${newCumulative})`);
+            } else if (newCumulative > po.qty && !isDupNo) {
+              reasons.push(`Billed qty (${newCumulative} total) exceeds PO qty (${po.qty})`);
+            }
+          }
+        }
+
+        const status = reasons.length === 0 ? 'OK' : 'CHECK';
+        return {
+          rowNum,
+          invoiceNo,
+          date,
+          supplier: inv.supplier,
+          item: inv.item,
+          poNo,
+          poType: po ? po.type : 'MISSING',
+          qty,
+          unitPrice,
+          total,
+          status,
+          reasons,
+        };
+      });
+    }
+
+    function render() {
+      if (!state.invoices.length || !state.pos.length) return;
+      state.results = evaluateInvoices(state.invoices, state.pos);
+
+      const okRows = state.results.filter((r) => r.status === 'OK');
+      const checkRows = state.results.filter((r) => r.status === 'CHECK');
+      const okTotal = okRows.reduce((s, r) => s + r.total, 0);
+      const checkTotal = checkRows.reduce((s, r) => s + r.total, 0);
+
+      $('kpiOkCount').textContent = String(okRows.length);
+      $('kpiCheckCount').textContent = String(checkRows.length);
+      $('kpiReviewedSub').textContent = `${state.reviewed.size} of ${checkRows.length} reviewed by staff`;
+      $('kpiOkTotal').textContent = fmt(okTotal);
+      $('kpiCheckTotal').textContent = fmt(checkTotal);
+
+      $('summarySection').classList.remove('hidden');
+      $('tableSection').classList.remove('hidden');
+
+      const body = $('resultsBody');
+      body.replaceChildren();
+
+      const visible = state.onlyCheck ? checkRows : state.results;
+      for (const r of visible) {
+        const tr = document.createElement('tr');
+        const isReviewed = state.reviewed.has(r.rowNum);
+        tr.className = r.status === 'CHECK'
+          ? (isReviewed ? 'bg-amber-50/40' : 'bg-red-50/40')
+          : 'hover:bg-kb-cream/40';
+
+        const tdRow = document.createElement('td');
+        tdRow.className = 'py-3 px-4 font-mono text-xs text-slate-500';
+        tdRow.textContent = String(r.rowNum);
+
+        const tdInv = document.createElement('td');
+        tdInv.className = 'py-3 px-4 font-mono font-bold text-xs text-kb-navy';
+        tdInv.textContent = r.invoiceNo;
+
+        const tdDate = document.createElement('td');
+        tdDate.className = 'py-3 px-4 font-mono text-xs text-slate-600 whitespace-nowrap';
+        tdDate.textContent = r.date;
+
+        const tdSup = document.createElement('td');
+        tdSup.className = 'py-3 px-4';
+        const supName = document.createElement('div');
+        supName.className = 'font-semibold text-xs text-kb-navy';
+        supName.textContent = r.supplier;
+        const itemName = document.createElement('div');
+        itemName.className = 'text-xs text-slate-500';
+        itemName.textContent = r.item;
+        tdSup.append(supName, itemName);
+
+        const tdPo = document.createElement('td');
+        tdPo.className = 'py-3 px-4 font-mono text-xs';
+        tdPo.textContent = `${r.poNo} (${r.poType})`;
+
+        const tdQty = document.createElement('td');
+        tdQty.className = 'py-3 px-4 text-right font-mono text-xs whitespace-nowrap';
+        tdQty.textContent = `${r.qty} × ${r.unitPrice.toLocaleString('en-PK')}`;
+
+        const tdTotal = document.createElement('td');
+        tdTotal.className = 'py-3 px-4 text-right font-mono font-bold text-xs whitespace-nowrap';
+        tdTotal.textContent = fmt(r.total);
+
+        const tdStatus = document.createElement('td');
+        tdStatus.className = 'py-3 px-4';
+        const badge = document.createElement('span');
+        badge.className = r.status === 'OK'
+          ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold'
+          : 'px-2.5 py-1 rounded-full bg-red-100 text-red-800 border border-red-200 text-[11px] font-bold';
+        badge.textContent = r.status;
+        tdStatus.append(badge);
+
+        const tdReason = document.createElement('td');
+        tdReason.className = 'py-3 px-4 text-xs';
+        if (r.status === 'OK') {
+          tdReason.className += ' text-emerald-700';
+          tdReason.textContent = 'Matches PO & math';
+        } else {
+          const reasonText = document.createElement('div');
+          reasonText.className = 'text-red-800 font-medium mb-2';
+          reasonText.textContent = r.reasons.join(' • ');
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isReviewed
+            ? 'px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold'
+            : 'px-2.5 py-1 rounded-lg border border-kb-navy text-kb-navy hover:bg-kb-navy hover:text-white text-[11px] font-semibold transition';
+          btn.textContent = isReviewed ? '✓ Reviewed by me' : 'Reviewed by me';
+          btn.addEventListener('click', () => {
+            if (state.reviewed.has(r.rowNum)) state.reviewed.delete(r.rowNum);
+            else state.reviewed.add(r.rowNum);
+            render();
+          });
+
+          tdReason.append(reasonText, btn);
+        }
+
+        tr.append(tdRow, tdInv, tdDate, tdSup, tdPo, tdQty, tdTotal, tdStatus, tdReason);
+        body.append(tr);
+      }
+    }
+
+    function readFile(input, targetKey, statusId) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state[targetKey] = parseCSV(e.target.result);
+        $(statusId).textContent = `Loaded ${file.name} (${state[targetKey].length} rows)`;
+        state.reviewed.clear();
+        render();
+      };
+      reader.readAsText(file);
+    }
+
+    $('invoicesInput').addEventListener('change', (e) => readFile(e.target, 'invoices', 'invStatus'));
+    $('posInput').addEventListener('change', (e) => readFile(e.target, 'pos', 'poStatus'));
+
+    $('loadBuiltinBtn').addEventListener('click', () => {
+      state.invoices = parseCSV(BUILTIN_INVOICES_CSV);
+      state.pos = parseCSV(BUILTIN_POS_CSV);
+      state.reviewed.clear();
+      $('invStatus').textContent = `Loaded built-in invoices.csv (${state.invoices.length} rows)`;
+      $('poStatus').textContent = `Loaded built-in purchase_orders.csv (${state.pos.length} rows)`;
+      render();
+    });
+
+    $('filterAllBtn').addEventListener('click', () => {
+      state.onlyCheck = false;
+      $('filterAllBtn').className = 'px-3 py-1.5 rounded-lg bg-kb-navy text-white';
+      $('filterCheckBtn').className = 'px-3 py-1.5 rounded-lg text-kb-navy';
+      render();
+    });
+
+    $('filterCheckBtn').addEventListener('click', () => {
+      state.onlyCheck = true;
+      $('filterCheckBtn').className = 'px-3 py-1.5 rounded-lg bg-kb-coral text-white';
+      $('filterAllBtn').className = 'px-3 py-1.5 rounded-lg text-kb-navy';
+      render();
+    });
+  </script>
+</body>
+</html>

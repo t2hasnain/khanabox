@@ -1,0 +1,16 @@
+invoice_no,date,supplier,po_no,item,qty,unit_price,total
+KRT-2201,2026-11-03,Karachi Rice Traders,PO-101,Basmati rice 25 kg bag,10,7500,75000
+ANP-518,2026-11-04,Al-Noor Poultry,PO-102,Chicken (kg),80,620,46900
+FD-0091,2026-11-05,Fresh Dairy,PO-103,Yogurt (kg),40,280,11200
+PP-330,2026-11-06,PackPro,PO-104,Food boxes (pack of 100),30,1350,40500
+CN-7710,2026-11-01,CityNet,PO-105,Internet service,1,6500,6500
+CN-7785,2026-12-01,CityNet,PO-105,Internet service,1,6500,6500
+SH-145,2026-11-09,Spice House,PO-106,Biryani masala (kg),15,1400,21000
+SH-145,2026-11-09,Spice House,PO-106,Biryani masala (kg),15,1400,21000
+CD-902,2026-11-10,Cool Drinks Distributor,PO-107,Cold drink crate,25,1650,41250
+GP-61,2026-11-12,Gas Point,PO-108,Gas cylinder,4,3200,12800
+CC-1101,2026-11-30,CleanCo,PO-109,Kitchen cleaning,1,18000,"18,000"
+OM-480,2026-11-15,Oil Mart,PO-110,Cooking oil 16 L tin,8,8900,71200
+OM-497,2026-11-22,Oil Mart,PO-110,Cooking oil 16 L tin,8,8900,71200
+SF-012,2026-11-18,Star Furniture,PO-119,Dining chair,12,2300,27600
+GP-66,2026-11-25,Gas Point,PO-108,Gas cylinder,2,3200,6400

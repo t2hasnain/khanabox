@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhanaBox — Project 1: Food Order Billing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            kb: {
+              navy: '#0F2942',
+              dark: '#091A2B',
+              amber: '#F59E0B',
+              coral: '#E05A3F',
+              cream: '#FAF7F2',
+              sand: '#F0EAE0',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      #orderSlipCard { box-shadow: none !important; border: 1px solid #000 !important; }
+    }
+  </style>
+</head>
+<body class="bg-kb-cream text-slate-900 antialiased min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="no-print sticky top-0 z-30 bg-kb-navy text-white border-b-2 border-kb-amber shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a href="../../index.html" class="w-10 h-10 rounded-xl bg-kb-amber text-kb-dark font-display font-extrabold text-lg flex items-center justify-center shadow-sm">KB</a>
+        <div>
+          <h1 class="font-display text-lg font-extrabold tracking-tight leading-none">KhanaBox <span class="text-kb-amber">Billing Desk</span></h1>
+          <p class="text-xs text-slate-300 mt-0.5">Project 1 · Karachi Food Delivery Order &amp; Slip System</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button id="langToggle" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold transition">
+          Roman Urdu
+        </button>
+        <a href="../../index.html" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+          All Projects
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Rules Banner -->
+  <div class="no-print bg-kb-sand border-b border-amber-900/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs font-semibold text-kb-navy">
+      <span>Delivery: Rs 150 (FREE at Rs 2,000+ before discount)</span>
+      <span>•</span>
+      <span>10% Off Food when Food &gt; Rs 3,000 (Drinks excluded)</span>
+      <span>•</span>
+      <span>Qty: Whole number 1–20</span>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
+    <!-- Quick Test Order Presets (T1-T6) -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs font-semibold text-slate-600">
+        <span class="uppercase tracking-wider text-kb-navy font-bold mr-2">Quick Test Presets:</span>
+        Click to load official task-sheet orders (T1–T6)
+      </div>
+      <div id="presetBar" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Menu & Customer Form (7 cols) -->
+      <div class="no-print lg:col-span-7 space-y-6">
+        <!-- Customer Details -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 id="lblCustomerTitle" class="font-display text-lg font-extrabold text-kb-navy mb-4">1. Customer Details</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="customerName" id="lblName" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Customer Name *</label>
+              <input id="customerName" type="text" placeholder="e.g. Ahmed"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-kb-cream/40 text-sm focus:outline-none focus:ring-2 focus:ring-kb-navy/20 focus:border-kb-navy" />
+            </div>
+            <div>
+              <label for="customerArea" id="lblArea" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Karachi Area *</label>
+              <input id="customerArea" type="text" placeholder="e.g. Gulshan-e-Iqbal, Clifton, Saddar"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-kb-cream/40 text-sm focus:outline-none focus:ring-2 focus:ring-kb-navy/20 focus:border-kb-navy" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Menu Items -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 id="lblMenuTitle" class="font-display text-lg font-extrabold text-kb-navy">2. Select Menu Items</h2>
+            <button id="clearCartBtn" type="button" class="text-xs font-semibold text-kb-coral hover:underline">Clear Cart</button>
+          </div>
+
+          <div id="validationAlert" class="hidden px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium" role="alert"></div>
+
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2.5">Food (Eligible for 10% discount when Food &gt; Rs 3,000)</div>
+            <div id="foodGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-2.5">Drinks (Never discounted)</div>
+            <div id="drinksGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right: Live Cart + Official Order Slip (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+        <!-- Cart & Bill Calculator -->
+        <section class="no-print bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="lblCartTitle" class="font-display text-lg font-extrabold text-kb-navy">3. Live Bill Summary</h2>
+            <span id="cartCountBadge" class="px-2.5 py-0.5 rounded-full bg-kb-sand text-xs font-mono font-bold text-kb-navy">0 items</span>
+          </div>
+
+          <div id="cartItemsList" class="divide-y divide-slate-100 mb-4"></div>
+
+          <div class="space-y-2 pt-3 border-t border-slate-200 text-sm">
+            <div class="flex justify-between"><span class="text-slate-600">Food Total</span><span id="sumFood" class="font-mono font-semibold">Rs 0</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Drinks Total</span><span id="sumDrinks" class="font-mono font-semibold">Rs 0</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Subtotal (before discount)</span><span id="sumSub" class="font-mono font-semibold">Rs 0</span></div>
+            <div class="flex justify-between text-emerald-700"><span>Food Discount (10% if Food &gt; 3,000)</span><span id="sumDiscount" class="font-mono font-bold">- Rs 0</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Delivery Fee</span><span id="sumDelivery" class="font-mono font-semibold">Rs 0</span></div>
+            <div class="flex justify-between pt-3 border-t border-slate-200 text-base font-extrabold text-kb-navy">
+              <span>Final Total</span>
+              <span id="sumFinal" class="font-mono text-lg">Rs 0</span>
+            </div>
+          </div>
+
+          <button id="generateSlipBtn" type="button"
+                  class="mt-5 w-full py-3 px-4 rounded-xl bg-kb-amber hover:bg-amber-500 text-kb-dark font-bold text-sm shadow-sm transition">
+            Generate Order Slip
+          </button>
+        </section>
+
+        <!-- Order Slip -->
+        <section id="orderSlipCard" class="hidden bg-white rounded-2xl border-2 border-kb-navy p-6 shadow-lg">
+          <div class="flex items-start justify-between border-b border-dashed border-slate-300 pb-4 mb-4">
+            <div>
+              <div class="font-display text-xl font-extrabold text-kb-navy">KHANABOX KARACHI</div>
+              <div class="text-xs text-slate-500">Official Staff Order Slip</div>
+            </div>
+            <button id="printBtn" type="button" class="no-print px-3 py-1.5 rounded-lg bg-kb-navy text-white text-xs font-semibold hover:bg-kb-dark transition">
+              Print Slip
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs mb-4 bg-kb-cream p-3 rounded-xl">
+            <div><span class="text-slate-500">Customer:</span> <strong id="slipName" class="text-kb-navy"></strong></div>
+            <div><span class="text-slate-500">Area:</span> <strong id="slipArea" class="text-kb-navy"></strong></div>
+          </div>
+
+          <div id="slipItems" class="space-y-1.5 text-sm border-b border-dashed border-slate-300 pb-3 mb-3"></div>
+
+          <div class="space-y-1.5 text-sm font-mono">
+            <div class="flex justify-between"><span>Food total:</span><span id="slipFood"></span></div>
+            <div class="flex justify-between"><span>Drinks total:</span><span id="slipDrinks"></span></div>
+            <div class="flex justify-between text-emerald-700"><span>Discount:</span><span id="slipDiscount"></span></div>
+            <div class="flex justify-between"><span>Delivery:</span><span id="slipDelivery"></span></div>
+            <div class="flex justify-between pt-2 border-t border-slate-300 font-bold text-base text-kb-navy">
+              <span>FINAL TOTAL:</span><span id="slipFinal"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const MENU = [
+      { id: 'biryani', name: 'Chicken Biryani', category: 'Food', price: 350 },
+      { id: 'nihari', name: 'Beef Nihari', category: 'Food', price: 550 },
+      { id: 'karahi', name: 'Chicken Karahi (half)', category: 'Food', price: 1200 },
+      { id: 'kabab', name: 'Seekh Kabab plate', category: 'Food', price: 450 },
+      { id: 'raita', name: 'Raita', category: 'Food', price: 50 },
+      { id: 'colddrink', name: 'Cold Drink', category: 'Drinks', price: 100 },
+      { id: 'lassi', name: 'Lassi', category: 'Drinks', price: 200 },
+    ];
+
+    const PRESETS = [
+      { code: 'T1', name: 'Ahmed', area: 'Gulshan-e-Iqbal', items: { biryani: 2, colddrink: 1 } },
+      { code: 'T2', name: 'Sara', area: 'North Nazimabad', items: { karahi: 1, kabab: 1, biryani: 1 } },
+      { code: 'T3', name: 'Bilal', area: 'Saddar', items: { karahi: 1, biryani: 2, raita: 1 } },
+      { code: 'T4', name: 'Hina', area: 'Clifton', items: { karahi: 2, nihari: 1, raita: 1 } },
+      { code: 'T5', name: 'Usman', area: 'Malir', items: { karahi: 3, lassi: 3 } },
+      { code: 'T6', name: 'Ayesha', area: 'Nazimabad', items: { karahi: 2, lassi: 4 } },
+    ];
+
+    const COPY = {
+      en: {
+        toggle: 'Roman Urdu',
+        cTitle: '1. Customer Details',
+        name: 'Customer Name *',
+        area: 'Karachi Area *',
+        mTitle: '2. Select Menu Items',
+        cartTitle: '3. Live Bill Summary',
+        genBtn: 'Generate Order Slip',
+      },
+      ur: {
+        toggle: 'English',
+        cTitle: '1. Customer ki Maloomat',
+        name: 'Customer ka Naam *',
+        area: 'Karachi ka Elaqa *',
+        mTitle: '2. Menu se Items Chunein',
+        cartTitle: '3. Bill ka Hisaab',
+        genBtn: 'Order Slip Banayein',
+      },
+    };
+
+    let lang = 'en';
+    const cart = {}; // itemId -> whole integer 1..20
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => `Rs ${Number(n).toLocaleString('en-PK')}`;
+
+    function showError(msg) {
+      const box = $('validationAlert');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function clearError() {
+      $('validationAlert').classList.add('hidden');
+      $('validationAlert').textContent = '';
+    }
+
+    function calculateBill() {
+      let foodTotal = 0;
+      let drinksTotal = 0;
+      const lines = [];
+
+      for (const item of MENU) {
+        const qty = cart[item.id] || 0;
+        if (qty > 0) {
+          const lineTotal = item.price * qty;
+          if (item.category === 'Food') foodTotal += lineTotal;
+          else drinksTotal += lineTotal;
+          lines.push({ ...item, qty, lineTotal });
+        }
+      }
+
+      const subtotal = foodTotal + drinksTotal;
+      // Rule 2: Food > 3000 -> 10% off food ONLY (drinks never discounted)
+      const discount = foodTotal > 3000 ? Math.round(foodTotal * 0.10) : 0;
+      // Rule 1: Delivery Rs 150, FREE when food + drinks >= 2000 BEFORE any discount
+      const delivery = subtotal === 0 ? 0 : (subtotal >= 2000 ? 0 : 150);
+      const finalTotal = subtotal - discount + delivery;
+
+      return { lines, foodTotal, drinksTotal, subtotal, discount, delivery, finalTotal };
+    }
+
+    function setItemQty(itemId, rawValue) {
+      clearError();
+      const str = String(rawValue).trim();
+      if (str === '' || str === '0') {
+        delete cart[itemId];
+        if (str === '0') {
+          showError('Quantity must be a whole number from 1 to 20. Item removed from cart.');
+        }
+        renderAll();
+        return;
+      }
+      const num = Number(str);
+      if (!Number.isInteger(num) || num < 1 || num > 20) {
+        showError('Invalid quantity: each item must be a whole number from 1 to 20.');
+        renderAll();
+        return;
+      }
+      cart[itemId] = num;
+      renderAll();
+    }
+
+    function renderMenu() {
+      const foodGrid = $('foodGrid');
+      const drinksGrid = $('drinksGrid');
+      foodGrid.replaceChildren();
+      drinksGrid.replaceChildren();
+
+      for (const item of MENU) {
+        const qty = cart[item.id] || 0;
+        const card = document.createElement('div');
+        card.className = qty > 0
+          ? 'rounded-xl border-2 border-kb-amber bg-amber-50/40 p-3.5 flex items-center justify-between gap-3'
+          : 'rounded-xl border border-slate-200 bg-kb-cream/30 p-3.5 flex items-center justify-between gap-3';
+
+        const left = document.createElement('div');
+        const name = document.createElement('div');
+        name.className = 'font-semibold text-sm text-kb-navy';
+        name.textContent = item.name;
+        const price = document.createElement('div');
+        price.className = 'font-mono text-xs font-bold text-kb-coral mt-0.5';
+        price.textContent = fmt(item.price);
+        left.append(name, price);
+
+        const controls = document.createElement('div');
+        controls.className = 'flex items-center gap-1.5';
+
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.className = 'w-7 h-7 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-xs text-kb-navy';
+        minus.textContent = '−';
+        minus.addEventListener('click', () => {
+          if (qty <= 1) { delete cart[item.id]; clearError(); renderAll(); }
+          else setItemQty(item.id, qty - 1);
+        });
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.max = '20';
+        input.step = '1';
+        input.value = String(qty);
+        input.className = 'w-12 text-center font-mono text-xs font-bold py-1 rounded-lg border border-slate-300 bg-white';
+        input.addEventListener('change', (e) => setItemQty(item.id, e.target.value));
+
+        const plus = document.createElement('button');
+        plus.type = 'button';
+        plus.className = 'w-7 h-7 rounded-lg bg-kb-navy hover:bg-kb-dark font-bold text-xs text-white';
+        plus.textContent = '+';
+        plus.addEventListener('click', () => setItemQty(item.id, qty + 1));
+
+        controls.append(minus, input, plus);
+        card.append(left, controls);
+
+        if (item.category === 'Food') foodGrid.append(card);
+        else drinksGrid.append(card);
+      }
+    }
+
+    function renderSummary() {
+      const bill = calculateBill();
+      const list = $('cartItemsList');
+      list.replaceChildren();
+
+      const totalQty = bill.lines.reduce((acc, l) => acc + l.qty, 0);
+      $('cartCountBadge').textContent = `${totalQty} item${totalQty === 1 ? '' : 's'}`;
+
+      if (!bill.lines.length) {
+        const empty = document.createElement('p');
+        empty.className = 'py-4 text-xs text-slate-500 text-center';
+        empty.textContent = 'Cart is empty. Add items from the menu.';
+        list.append(empty);
+      } else {
+        for (const l of bill.lines) {
+          const row = document.createElement('div');
+          row.className = 'py-2 flex items-center justify-between text-sm';
+          const left = document.createElement('span');
+          left.textContent = `${l.qty} × ${l.name}`;
+          const right = document.createElement('span');
+          right.className = 'font-mono font-semibold text-kb-navy';
+          right.textContent = fmt(l.lineTotal);
+          row.append(left, right);
+          list.append(row);
+        }
+      }
+
+      $('sumFood').textContent = fmt(bill.foodTotal);
+      $('sumDrinks').textContent = fmt(bill.drinksTotal);
+      $('sumSub').textContent = fmt(bill.subtotal);
+      $('sumDiscount').textContent = `- ${fmt(bill.discount)}`;
+      $('sumDelivery').textContent = bill.subtotal >= 2000 ? 'FREE (Rs 0)' : fmt(bill.delivery);
+      $('sumFinal').textContent = fmt(bill.finalTotal);
+    }
+
+    function renderAll() {
+      renderMenu();
+      renderSummary();
+    }
+
+    function generateSlip() {
+      clearError();
+      const name = $('customerName').value.trim();
+      const area = $('customerArea').value.trim();
+      const bill = calculateBill();
+
+      if (!name || !area) {
+        $('orderSlipCard').classList.add('hidden');
+        showError('Customer name and area are required before generating an order slip.');
+        return;
+      }
+      if (!bill.lines.length) {
+        $('orderSlipCard').classList.add('hidden');
+        showError('Cart is empty. Add at least one item to generate an order slip.');
+        return;
+      }
+
+      $('slipName').textContent = name;
+      $('slipArea').textContent = area;
+
+      const itemsHost = $('slipItems');
+      itemsHost.replaceChildren();
+      for (const l of bill.lines) {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between';
+        const left = document.createElement('span');
+        left.textContent = `${l.qty} × ${l.name} (${l.category})`;
+        const right = document.createElement('span');
+        right.className = 'font-mono';
+        right.textContent = fmt(l.lineTotal);
+        row.append(left, right);
+        itemsHost.append(row);
+      }
+
+      $('slipFood').textContent = fmt(bill.foodTotal);
+      $('slipDrinks').textContent = fmt(bill.drinksTotal);
+      $('slipDiscount').textContent = `- ${fmt(bill.discount)}`;
+      $('slipDelivery').textContent = bill.delivery === 0 ? 'FREE (Rs 0)' : fmt(bill.delivery);
+      $('slipFinal').textContent = fmt(bill.finalTotal);
+
+      $('orderSlipCard').classList.remove('hidden');
+    }
+
+    // Build preset buttons
+    const presetBar = $('presetBar');
+    for (const p of PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'px-3 py-1.5 rounded-lg bg-kb-sand hover:bg-kb-amber/30 text-xs font-mono font-bold text-kb-navy transition';
+      btn.textContent = `${p.code}: ${p.name}`;
+      btn.addEventListener('click', () => {
+        for (const k of Object.keys(cart)) delete cart[k];
+        Object.assign(cart, p.items);
+        $('customerName').value = p.name;
+        $('customerArea').value = p.area;
+        renderAll();
+        generateSlip();
+      });
+      presetBar.append(btn);
+    }
+
+    $('clearCartBtn').addEventListener('click', () => {
+      for (const k of Object.keys(cart)) delete cart[k];
+      $('orderSlipCard').classList.add('hidden');
+      clearError();
+      renderAll();
+    });
+
+    $('generateSlipBtn').addEventListener('click', generateSlip);
+    $('printBtn').addEventListener('click', () => window.print());
+
+    $('langToggle').addEventListener('click', () => {
+      lang = lang === 'en' ? 'ur' : 'en';
+      const c = COPY[lang];
+      $('langToggle').textContent = c.toggle;
+      $('lblCustomerTitle').textContent = c.cTitle;
+      $('lblName').textContent = c.name;
+      $('lblArea').textContent = c.area;
+      $('lblMenuTitle').textContent = c.mTitle;
+      $('lblCartTitle').textContent = c.cartTitle;
+      $('generateSlipBtn').textContent = c.genBtn;
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

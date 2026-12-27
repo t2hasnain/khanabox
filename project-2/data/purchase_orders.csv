@@ -1,0 +1,11 @@
+po_no,supplier,item,qty,unit_price,po_type
+PO-101,Karachi Rice Traders,Basmati rice 25 kg bag,10,7500,ONE-TIME
+PO-102,Al-Noor Poultry,Chicken (kg),80,620,ONE-TIME
+PO-103,Fresh Dairy,Yogurt (kg),40,280,ONE-TIME
+PO-104,PackPro,Food boxes (pack of 100),30,1200,ONE-TIME
+PO-105,CityNet,Internet service,1,6500,MONTHLY
+PO-106,Spice House,Biryani masala (kg),15,1400,ONE-TIME
+PO-107,Cool Drinks Distributor,Cold drink crate,20,1650,ONE-TIME
+PO-108,Gas Point,Gas cylinder,6,3200,ONE-TIME
+PO-109,CleanCo,Kitchen cleaning,1,18000,MONTHLY
+PO-110,Oil Mart,Cooking oil 16 L tin,8,8900,ONE-TIME
